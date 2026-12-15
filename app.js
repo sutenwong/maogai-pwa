@@ -68,9 +68,10 @@ function chapterList(){
     return btn('chapter:'+i,'<b>'+esc(c)+'</b><span>'+bar(n,rs.length)+n+' / '+rs.length+'</span><span>'+accuracy(attempts.filter(a=>index.get(a.questionId).chapter===c))+'</span>'+ic('go'),'line')
   }).join('')+'</section>'
 }
+const guideLink='<a href="./guide.html" class="guide-link">使用说明'+ic('go')+'</a>'
 function home(){
   const q=session&&index.get(session.ids[session.index])
-  return '<header><strong class="brand"><img src="./icon.svg" alt="">毛概练习</strong>'+btn('settings',ic('cloud')+'<small id="status"></small><i></i>'+ic('gear')+'<span class="sr">设置</span>','sync')+'</header>'+
+  return '<header><strong class="brand"><img src="./icon.svg" alt="">毛概练习</strong>'+guideLink+btn('settings',ic('cloud')+'<small id="status"></small><i></i>'+ic('gear')+'<span class="sr">设置</span>','sync')+'</header>'+
   '<section class="hero"><div><small>'+(q?esc(session.title):'毛泽东思想和中国特色社会主义理论体系概论')+'</small><h1>'+(q?'继续刷题':'开始刷题')+'</h1><p>'+(q?esc(q.chapter)+' · '+labels[q.type]+'第 '+esc(q.source_no)+' 题 · '+(session.index+1)+' / '+session.ids.length:'从导论开始 · 共 '+rows.length+' 题')+'</p>'+btn('resume',(q?'继续练习':'顺序练习')+ic('next'),'primary')+'</div></section>'+
   '<nav>'+[['setup','book','章节刷题'],['random','shuffle','随机刷题'],['wrong','wrong','错题',wrong.size],['fav','star','收藏',pool('fav').length]].map(([a,i,t,n])=>btn(a,'<i>'+ic(i)+'</i><span>'+t+(n!=null?'<em>'+n+'</em>':'')+'</span>')).join('')+'</nav>'+
   '<div class="heading"><h2>学习进度</h2>'+btn('stats','详细统计'+ic('go'),'muted')+'</div><section class="overview"><div><strong>'+done.size+' <small>/ '+rows.length+' 题</small></strong><b>'+rate(done.size,rows.length)+'</b></div>'+bar(done.size,rows.length)+
@@ -117,7 +118,7 @@ function quiz(){
    '<div class="bottom">'+btn(a?'next':'submit',a?(active.index+1===active.ids.length?'完成练习':'下一题'):'提交答案','primary wide')+'</div>'
 }
 function settings(){
-  return head('设置')+'<section class="panel"><h2>GitHub Gist 同步</h2><p id="details"></p><p>答题记录始终保存在本机。开启后，进度将上传至 Secret Gist。持有链接的人也能查看，请勿分享。</p>'+
+  return head('设置')+guideLink+'<section class="panel"><h2>GitHub Gist 同步</h2><p id="details"></p><p>答题记录始终保存在本机。开启后，进度将上传至 Secret Gist。持有链接的人也能查看，请勿分享。</p>'+
   '<label>GitHub Token<input type="password" id="token" autocomplete="off" placeholder="'+(cfg.token?'已保存，输入新 Token 可更换':'输入具备 gist 权限的 Token')+'"></label>'+
   '<label>Gist ID<input id="gist" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="留空将新建 Secret Gist" value="'+esc(cfg.gist)+'"></label>'+
   '<div class="chips">'+btn('test','测试连接')+btn('connect',cfg.token?'保存并同步':'开启同步','primary')+'</div>'+

@@ -108,3 +108,9 @@ article .chips button{font-size:13px;padding:0 8px}
 }
 @media(max-width:370px){.hero{background-size:auto 122px}.hero p{max-width:50vw}.line progress{width:34%}.summary i{display:none}article .heading{flex-wrap:wrap}}
 
+
+.guide-link{display:inline-flex;align-items:center;min-height:44px;color:#a83228;font-size:14px;text-decoration:none;white-space:nowrap}
+.guide-link svg{width:16px}
+.sync small{max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:580px){.sync small{max-width:62px}.sync i{margin:0 2px}.sync{gap:4px}}
+@media(max-width:365px){.sync small,.sync i,.guide-link svg{display:none}.sync{gap:8px}}

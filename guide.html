@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>毛概练习使用说明</title><link rel="icon" href="./icon.svg">
+<style>
+body{margin:0;background:#faf9f6;color:#272b31;font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:680px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 22px 60px}
+h1{font-size:28px;margin:0}h2{font-size:21px;line-height:1.5;margin:32px 0 14px;border-top:1px solid #dedbd4;padding-top:23px}
+a,li::marker{color:#a83228}a{text-underline-offset:4px}ol,ul{padding-left:1.45em}li{margin:12px 0}
+h1+p a,footer a{display:inline-block;padding:8px 18px;background:#b3392e;color:white;border-radius:12px;text-decoration:none}
+</style></head><body><main>
+<h1 id="毛概练习使用说明">毛概练习使用说明</h1>
+<p><a href="./">打开毛概练习</a></p>
+<p>打开就能做题，无需注册。题库覆盖导论至第八章，共 604 题，其中单选 314 题、多选 160 题、判断 130 题。</p>
+<p><strong>发给同学时，只分享上面的练习网址。</strong> 大家用各自的设备打开，默认各自保存进度。若共用同一个浏览器配置，或把两个人的设备连到同一个 Gist，记录就会混在一起。</p>
+<h2 id="第一次怎么刷">第一次怎么刷</h2>
+<ul>
+<li><strong>跟着课程学</strong>　点首页下方的章节名，选择题型和顺序，再点「开始练习」。想混刷几章，点「章节刷题」→「清空」，再勾选要练的章节。</li>
+<li><strong>考前查漏</strong>　点「章节刷题」→「未做题」。想打乱整个题库，直接点首页「随机刷题」。</li>
+<li><strong>回看错题</strong>　「历史错题」包含所有答错过的题。把一道题手动标为「已掌握」后，它会从「未掌握错题」中移出，答题历史仍然保留。</li>
+<li><strong>接着上次做</strong>　回到首页点「继续练习」。新开一轮会替换上次的练习位置，已提交的答案仍计入统计。</li>
+</ul>
+<p>选好答案后点「提交答案」。多选题需要选全，且不能多选。重复做同一道题，「已做题目」只算一题，「今日答题」和正确率按每次提交计算。</p>
+<h2 id="在-iphone-上离线使用">在 iPhone 上离线使用</h2>
+<ol type="1">
+<li>用 Safari 打开练习首页，点「分享」→「添加到主屏幕」。如果看到「作为网页 App 打开」，请打开它。</li>
+<li>从主屏幕图标启动一次，保持联网。点右上角齿轮，在「本地题库」里确认显示「离线缓存已就绪」。</li>
+<li>之后断网也能刷题。建议一直从同一个入口打开，Safari 标签页和主屏幕应用的本地记录可能不同。</li>
+</ol>
+<h2 id="在手机和电脑之间同步可选">在手机和电脑之间同步（可选）</h2>
+<p>只用一台设备可以跳过这一步。「仅本机」表示进度保存在当前浏览器里。清除网站数据或更换设备前，请先确认同步成功，否则本地记录可能丢失。</p>
+<ol type="1">
+<li>用自己的 GitHub 账号<a href="https://github.com/settings/personal-access-tokens/new?name=Maogai-Sync&amp;expires_in=90&amp;gists=write">创建细粒度令牌</a>。只给账户级的 Gists 授予读写权限，无需仓库写权限。</li>
+<li><strong>第一台设备</strong>打开右上角设置，粘贴 Token，留空 Gist ID，点「开启同步」。成功后复制设置里出现的 Gist ID。</li>
+<li><strong>第二台设备</strong>打开相同网址，在设置中填入自己账户的有效 Token 和刚才的 Gist ID。点「开启同步」。如果再次留空，两台设备就会各建一份进度。</li>
+<li>在一台设备收藏一道题，等几秒再回到另一台设备的首页。若没看到变化，点设置里的「立即同步」，检查两端的成功时间和待同步状态。</li>
+</ol>
+<p>答题、收藏和掌握度先保存在本机。启用同步后，应用还会把这些记录和练习位置写入你的 Gist。断网时可以继续答题，联网后重新打开应用会自动重试。令牌到期时，保留原 Gist ID，输入新令牌并点「保存并同步」。</p>
+<p><strong>请保管好 Token 和 Gist 链接。</strong> Token 保存在本机浏览器中，请只在自己的设备上配置。任何拿到 Secret Gist 链接的人都能查看其中的内容。详见 <a href="https://docs.github.com/en/get-started/writing-on-github/editing-and-sharing-content-with-gists/creating-gists">GitHub 对 Secret Gist 可见性的说明</a>。</p>
+<h2 id="发现题目或答案有问题">发现题目或答案有问题？</h2>
+<p>请记下章节、题型和原题号，例如「第二章 · 单选第 25 题」，方便对照原资料核查。截图时请避开同步设置页。</p>
+<footer><a href="./">返回练习首页</a></footer></main></body></html>

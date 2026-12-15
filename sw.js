@@ -1,6 +1,6 @@
 const prefix='mg:'+self.registration.scope+':'
-const name=prefix+'39b9721771ad8019'
-const files=['./','./index.html','./app.js','./style.css','./db.js','./sync.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./landscape.svg','./data/questions.json','./data/question-bank-meta.json']
+const name=prefix+'cf69843c0078ad12'
+const files=['./','./index.html','./guide.html','./app.js','./style.css','./db.js','./sync.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./landscape.svg','./data/questions.json','./data/question-bank-meta.json']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const c=await caches.open(name)
   await c.addAll(files.map(url=>new Request(url,{cache:'reload'})))
