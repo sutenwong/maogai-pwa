@@ -1,5 +1,5 @@
 const prefix='mg:'+self.registration.scope+':'
-const name=prefix+'ad1820f393a2e7e9'
+const name=prefix+'7c0f39f0ee265ae0'
 const files=['./','./index.html','./guide.html','./app.js','./style.css','./db.js','./sync.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./landscape.svg','./data/questions.json','./data/question-bank-meta.json']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const c=await caches.open(name)

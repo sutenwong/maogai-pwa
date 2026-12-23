@@ -16,6 +16,27 @@ const filters={all:'全部题目',wrong:'未掌握错题',ever:'历史错题',fa
 const ranks=['未掌握','学习中','已掌握']
 let rows=[],index,attempts,fav,master,wrong,done,cfg,session,active,selection=[],page='home',form,loading=false
 let toastTimer,showHistory=false,bankPending=false
+const optShuffleKey='mg:shuffleOptions'
+const autoNextKey='mg:autoNext'
+let autoNextTimer
+function getOptShuffle(){try{return localStorage.getItem(optShuffleKey)==='1'}catch{return false}}
+function setOptShuffle(v){try{localStorage.setItem(optShuffleKey,v?'1':'0')}catch{}}
+function getAutoNext(){try{return localStorage.getItem(autoNextKey)==='1'}catch{return false}}
+function setAutoNext(v){try{localStorage.setItem(autoNextKey,v?'1':'0')}catch{}}
+function clearAutoNext(){clearTimeout(autoNextTimer);autoNextTimer=null}
+function optionOrder(q,s){
+  const keys=Object.keys(q.options)
+  if(!s?.shuffleOptions||q.type==='judge'||keys.length<2)return keys
+  let h=2166136261>>>0
+  const seed=(s.optionSeed||1)+':'+q.id
+  for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
+  const rand=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return (h>>>0)/4294967296}
+  const out=keys.slice()
+  for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(rand()*(i+1));[out[i],out[j]]=[out[j],out[i]]
+  }
+  return out
+}
 function toast(text){notice.textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.textContent='',3500)}
 function status(){
   const el=document.querySelector('#status')
@@ -40,7 +61,10 @@ function normalize(v){
   const ids=v.ids.filter(id=>index.has(id))
   if(!ids.length)return null
   const id=v.ids[v.index],pos=ids.indexOf(id)
-  return {...v,ids,index:pos<0?Math.min(ids.length-1,v.ids.slice(0,v.index).filter(i=>index.has(i)).length):pos,answerId:pos<0?null:v.answerId}
+  const answers=Object.fromEntries(Object.entries(v.answers||{}).filter(([qid])=>index.has(qid)))
+  const nextPos=pos<0?Math.min(ids.length-1,v.ids.slice(0,v.index).filter(i=>index.has(i)).length):pos
+  const curId=ids[nextPos]
+  return {...v,ids,index:nextPos,answers,shuffleOptions:!!v.shuffleOptions,optionSeed:Number.isInteger(v.optionSeed)?v.optionSeed:0,answerId:pos<0?(answers[curId]||null):(v.answerId||answers[curId]||null)}
 }
 async function commit(changes){
   await save(changes)
@@ -52,7 +76,7 @@ const rate=(n,d)=>d?Math.round(n*100/d)+'%':'—'
 const count=(rs,set)=>rs.filter(q=>set.has(q.id)).length
 const accuracy=a=>rate(a.filter(x=>x.correct).length,a.length)
 const bar=(n,d)=>'<progress max="'+(d||1)+'" value="'+n+'"></progress>'
-const btn=(action,text,cls='')=>'<button class="'+cls+'" data-act="'+esc(action)+'">'+text+'</button>'
+const btn=(action,text,cls='',disabled=false)=>'<button class="'+cls+'" data-act="'+esc(action)+'"'+(disabled?' disabled':'')+'>'+text+'</button>'
 const head=title=>'<header>'+btn('home',ic('back')+' 首页')+'<strong>'+esc(title)+'</strong>'+btn('settings',ic('gear')+'<span class="sr">设置</span>')+'</header>'
 function pool(f){
   return rows.filter(({id})=>({all:true,wrong:wrong.has(id)&&master[id]!==2,ever:wrong.has(id),fav:!!fav[id],fresh:!done.has(id),learning:master[id]!==2})[f])
@@ -79,7 +103,7 @@ function home(){
   '<div class="heading"><h2>章节练习</h2>'+btn('setup','自选组题'+ic('go'),'muted')+'</div>'+chapterList()
 }
 function setup(filter='all',chapter){
-  form={filter,chapters:chapter?[chapter]:chapters(),sections:[],type:'all',random:false}
+  form={filter,chapters:chapter?[chapter]:chapters(),sections:[],type:'all',random:false,shuffleOptions:getOptShuffle()}
   go('setup')
 }
 function sections(){
@@ -95,30 +119,37 @@ function picker(){
   '<div class="heading"><h2>章节 <small>可多选</small></h2>'+btn('allchapters',form.chapters.length===chapters().length?'清空':'全选','accent')+'</div><div class="chips">'+chapters().map((c,i)=>choice('toggle:'+i,c,form.chapters.includes(c))).join('')+'</div>'+
   (parts.length?'<h2>节 <small>不选则包含全部</small></h2><div class="chips">'+parts.map((v,i)=>choice('section:'+i,v,form.sections.includes(v))).join('')+'</div>':'')+
   '<h2>题型板块</h2><div class="chips">'+Object.entries({all:'全部',...labels}).map(([k,v])=>choice('type:'+k,v,k===form.type)).join('')+'</div>'+
-  '<h2>出题顺序</h2><div class="chips">'+choice('order:0','顺序',!form.random)+choice('order:1','随机',form.random)+'</div></div>'+
+  '<h2>出题顺序</h2><div class="chips">'+choice('order:0','顺序',!form.random)+choice('order:1','随机',form.random)+'</div>'+
+  '<h2>选项顺序</h2><div class="chips">'+choice('optorder:0','原序',!form.shuffleOptions)+choice('optorder:1','乱序',form.shuffleOptions)+'</div></div>'+
   '<div class="bottom">'+btn('start','开始练习 · '+filtered().length+' 题','primary wide')+'</div>'
 }
 function current(){return index.get(active.ids[active.index])}
-function answered(){return attempts.find(a=>a.id===active.answerId&&a.questionId===current().id)}
+function answered(){
+  const q=current(),aid=active.answerId||active.answers?.[q.id]
+  return aid?attempts.find(a=>a.id===aid&&a.questionId===q.id):undefined
+}
 function quiz(){
   const q=current(),a=answered(),sel=a?a.selected:selection,ans=a?.answer||q.answer
   const past=attempts.filter(x=>x.questionId===q.id).reverse()
-  const fmt=keys=>keys.map(k=>q.type==='judge'?q.options[k]:k).join('、')
+  const origKeys=Object.keys(q.options),order=optionOrder(q,active)
+  const fmt=keys=>q.type==='judge'?keys.map(k=>q.options[k]).join('、'):keys.slice().sort((x,y)=>order.indexOf(x)-order.indexOf(y)).map(k=>origKeys[order.indexOf(k)]||k).join('、')
   return '<header>'+btn('home',ic('back')+' 首页')+'<strong>'+(active.index+1)+' / '+active.ids.length+'</strong>'+btn('favorite',ic('star')+(fav[q.id]?'已收藏':'收藏'),fav[q.id]?'saved':'')+'</header>'+bar(active.index+(a?1:0),active.ids.length)+
-  '<article><small>'+esc(q.chapter)+' '+esc(q.section)+'　'+labels[q.type]+'题 · 原题 '+esc(q.source_no)+'</small><h2>'+esc(q.stem)+'</h2>'+
-  '<div class="answers">'+Object.entries(q.options).map(([k,v])=>{
+  '<article><small>'+esc(q.chapter)+' '+esc(q.section)+'　'+labels[q.type]+'题 · 原题 '+esc(q.source_no)+(active.shuffleOptions&&q.type!=='judge'?' · 选项乱序':'')+'</small><h2>'+esc(q.stem)+'</h2>'+
+  '<div class="answers">'+order.map((k,idx)=>{
+    const v=q.options[k],badge=q.type==='judge'?k:(origKeys[idx]||k)
     const chosen=sel.includes(k),ok=a&&ans.includes(k)
-    return btn('option:'+k,'<b>'+esc(k)+'</b><span>'+esc(v)+'</span>'+(ok?ic('yes'):chosen?ic(a?'no':'yes'):''),ok?'right':chosen?a?'incorrect':'picked':'')
+    return btn('option:'+k,'<b>'+esc(badge)+'</b><span>'+esc(v)+'</span>'+(ok?ic('yes'):chosen?ic(a?'no':'yes'):''),ok?'right':chosen?a?'incorrect':'picked':'')
   }).join('')+'</div>'+
   (a?'<section role="status" class="feedback '+(a.correct?'good':'bad')+'"><strong>'+(a.correct?'回答正确':'回答错误')+'</strong>　正确答案 '+esc(fmt(ans))+
    (!a.correct?'　你的答案 '+esc(fmt(sel)):'')+(a.explanation?'<p>'+esc(a.explanation)+'</p>':'')+
    (JSON.stringify(ans)!==JSON.stringify(q.answer)?'<p>以上为提交时的答案。当前题库答案 '+esc(fmt(q.answer))+'</p>':'')+'</section>':'')+
    '<div class="heading"><h3>掌握度</h3><div class="chips">'+ranks.map((r,i)=>btn('rank:'+i,r,i===(master[q.id]||0)?'picked':'')).join('')+'</div></div>'+
    (past.length?'<details '+(showHistory?'open':'')+'><summary>答题历史 · '+past.length+' 次</summary>'+past.map(x=>'<p>'+new Date(x.createdAt).toLocaleString()+'　'+esc(fmt(x.selected))+'　'+(x.correct?'正确':'错误')+'</p>').join('')+'</details>':'')+'</article>'+
-   '<div class="bottom">'+btn(a?'next':'submit',a?(active.index+1===active.ids.length?'完成练习':'下一题'):'提交答案','primary wide')+'</div>'
+   '<div class="bottom actions">'+btn('prev',ic('back')+' 上一题','secondary',active.index===0)+btn(a?'next':'submit',a?(active.index+1===active.ids.length?'完成练习':'下一题'):'提交答案','primary')+'</div>'
 }
 function settings(){
-  return head('设置')+guideLink+'<section class="panel"><h2>GitHub Gist 同步</h2><p id="details"></p><p>答题记录始终保存在本机。开启后，进度将上传至 Secret Gist。持有链接的人也能查看，请勿分享。</p>'+
+  const optOn=getOptShuffle(),autoOn=getAutoNext()
+  return head('设置')+guideLink+'<section class="panel"><h2>答题偏好</h2><p>选项乱序仅打乱单选题和多选题的选项显示顺序，不影响判断题，答题记录仍按原选项核对。</p><div class="chips">'+btn('optpref:0','选项原序',!optOn?'picked':'')+btn('optpref:1','选项乱序',optOn?'picked':'')+'</div><p>选择后自动提交跳转仅对单选题和判断题生效：点选选项后自动提交，答对自动进入下一题，答错则停留查看正确答案；多选题仍需手动点击「提交答案」。</p><div class="chips">'+btn('autopref:0','手动点击提交',!autoOn?'picked':'')+btn('autopref:1','选择后自动提交跳转',autoOn?'picked':'')+'</div></section><section class="panel"><h2>GitHub Gist 同步</h2><p id="details"></p><p>答题记录始终保存在本机。开启后，进度将上传至 Secret Gist。持有链接的人也能查看，请勿分享。</p>'+
   '<label>GitHub Token<input type="password" id="token" autocomplete="off" placeholder="'+(cfg.token?'已保存，输入新 Token 可更换':'输入具备 gist 权限的 Token')+'"></label>'+
   '<label>Gist ID<input id="gist" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="留空将新建 Secret Gist" value="'+esc(cfg.gist)+'"></label>'+
   '<div class="chips">'+btn('test','测试连接')+btn('connect',cfg.token?'保存并同步':'开启同步','primary')+'</div>'+
@@ -126,35 +157,67 @@ function settings(){
   '<p>Token 仅保存在此浏览器的 IndexedDB 中。断开同步会移除凭据，保留答题记录。换设备时填写同一个 Gist ID。</p></section><section class="panel"><h2>本地题库</h2><p>版本 '+cfg.bankVersion+' · '+rows.length+' 道可用题目 · <span id="offline">'+(navigator.serviceWorker?.controller?'离线缓存已就绪':'等待离线缓存')+'</span></p>'+btn('check','检查题库更新'+ic('go'),'accent')+'</section>'
 }
 function render(){
-  app.innerHTML=page==='home'?home():page==='setup'?picker():page==='quiz'?quiz():page==='settings'?settings():page==='stats'?head('学习统计')+stats()+'<p>已做按题目去重。今日答题按本机日期统计提交次数，正确率按全部提交计算。</p>'+chapterList():head('练习完成')+'<div class="panel"><h1>本轮已完成</h1><p>'+esc(active.title)+' · '+active.ids.length+' 题</p>'+btn('home','返回首页','primary')+'</div>'
+  app.innerHTML=page==='home'?home():page==='setup'?picker():page==='quiz'?quiz():page==='settings'?settings():page==='stats'?head('学习统计')+stats()+'<p>已做按题目去重。今日答题按本机日期统计提交次数，正确率按全部提交计算。</p>'+chapterList():head('练习完成')+'<div class="panel"><h1>本轮已完成</h1><p>'+esc(active.title)+' · '+active.ids.length+' 题</p><div class="chips">'+btn('reopen',ic('back')+' 返回上一题','secondary')+btn('home','返回首页','primary')+'</div></div>'
   status()
 }
-function go(to){page=to;render();window.scrollTo(0,0)}
+function go(to){clearAutoNext();page=to;render();window.scrollTo(0,0)}
 async function position(v){
+  clearAutoNext()
   await commit({settings:{id:'session',value:v}})
   if(v){active=v;selection=[];showHistory=false;go('quiz')}
   else go('finish')
 }
-async function start(rs,random,title){
+async function start(rs,random,title,shuffleOptions=getOptShuffle()){
   if(!rs.length)return toast('当前范围暂无题目')
   const ids=rs.map(q=>q.id)
   if(random)for(let i=ids.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]
   }
-  await position({ids,title,index:0,random,mode:{...form},answerId:null})
+  const on=!!shuffleOptions
+  const optionSeed=on?(Math.floor(Math.random()*0x7fffffff)+1):0
+  const label=on&&!title.includes('选项乱序')?title+' · 选项乱序':title
+  await position({ids,title:label,index:0,random,shuffleOptions:on,optionSeed,answers:{},mode:form?{...form}:null,answerId:null})
+}
+async function submitAnswer(q,fromOption=false){
+  if(!selection.length)return toast('请先选择答案')
+  const selected=selection.slice().sort()
+  const record={id:uuid(),questionId:q.id,selected,correct:JSON.stringify(selected)===JSON.stringify([...q.answer].sort()),createdAt:new Date().toISOString(),answer:q.answer,explanation:q.explanation}
+  const next={...active,answerId:record.id,answers:{...(active.answers||{}),[q.id]:record.id}}
+  await commit({attempts:record,settings:{id:'session',value:next}})
+  active=next
+  render()
+  document.querySelector('.feedback').scrollIntoView({block:'nearest'})
+  if(fromOption&&getAutoNext()&&q.type!=='multiple'&&record.correct){
+    const expectedIndex=active.index,expectedId=q.id
+    clearAutoNext()
+    autoNextTimer=setTimeout(async()=>{
+      autoNextTimer=null
+      if(page!=='quiz'||!active||active.index!==expectedIndex||current()?.id!==expectedId||loading)return
+      loading=true;app.setAttribute('aria-busy','true')
+      try{
+        if(active.index+1===active.ids.length)await position(null)
+        else{
+          const nextIdx=active.index+1,nextId=active.ids[nextIdx]
+          await position({...active,index:nextIdx,answerId:active.answers?.[nextId]||null})
+        }
+      }catch(e){toast(e.message||'操作失败，请重试')}
+      finally{loading=false;app.removeAttribute('aria-busy')}
+    },380)
+  }
 }
 function toggle(arr,x){return arr.includes(x)?arr.filter(y=>y!==x):[...arr,x]}
 async function act(action){
   const [a,k]=action.split(':'),q=page==='quiz'?current():null
+  if(['home','stats','settings','resume','random','wrong','fav','setup','chapter','start','prev','next','reopen'].includes(a))clearAutoNext()
   if(a==='home'||a==='stats'||a==='settings'){
     if(bankPending){await refresh(true);bankPending=false}
     return go(a)
   }
   if(a==='resume'){
     if(session){active=session;form=session.mode;selection=[];showHistory=false;return go('quiz')}
-    form=null;return start(rows,false,'全部题目 · 顺序')
+    form=null;return start(rows,false,'全部题目 · 顺序',getOptShuffle())
   }
-  if(a==='random'){form=null;return start(rows,true,'全部题目 · 随机')}
+  if(a==='random'){form=null;return start(rows,true,'全部题目 · 随机',getOptShuffle())}
   if(a==='wrong')return setup(pool('wrong').length?'wrong':'ever')
   if(a==='fav')return setup('fav')
   if(a==='setup')return setup()
@@ -164,25 +227,31 @@ async function act(action){
   if(a==='allchapters'){form.chapters=form.chapters.length===chapters().length?[]:chapters();form.sections=[]}
   if(a==='section')form.sections=toggle(form.sections,sections()[k])
   if(a==='order')form.random=!!+k
-  if(a==='start')return start(filtered(),form.random,(form.chapters.length===1?form.chapters[0]+' · ':'')+filters[form.filter]+(form.random?' · 随机':' · 顺序'))
+  if(a==='optorder'){form.shuffleOptions=!!+k;setOptShuffle(form.shuffleOptions)}
+  if(a==='optpref')setOptShuffle(!!+k)
+  if(a==='autopref')setAutoNext(!!+k)
+  if(a==='start')return start(filtered(),form.random,(form.chapters.length===1?form.chapters[0]+' · ':'')+filters[form.filter]+(form.random?' · 随机':' · 顺序'),form.shuffleOptions)
   if(a==='option'){
     if(answered())return
     selection=q.type==='multiple'?toggle(selection,k):[k]
+    if(q.type!=='multiple'&&getAutoNext())return submitAnswer(q,true)
   }
   if(a==='favorite')await commit({favorites:{id:q.id,questionId:q.id,value:!fav[q.id]}})
   if(a==='rank')await commit({mastery:{id:q.id,questionId:q.id,value:+k}})
-  if(a==='submit'&&!answered()){
-    if(!selection.length)return toast('请先选择答案')
-    const selected=selection.slice().sort()
-    const record={id:uuid(),questionId:q.id,selected,correct:JSON.stringify(selected)===JSON.stringify([...q.answer].sort()),createdAt:new Date().toISOString(),answer:q.answer,explanation:q.explanation}
-    const next={...active,answerId:record.id}
-    await commit({attempts:record,settings:{id:'session',value:next}})
-    active=next
-    render()
-    document.querySelector('.feedback').scrollIntoView({block:'nearest'})
-    return
+  if(a==='submit'&&!answered())return submitAnswer(q,false)
+  if(a==='prev'&&active&&active.index>0){
+    const prevIdx=active.index-1,prevId=active.ids[prevIdx]
+    return position({...active,index:prevIdx,answerId:active.answers?.[prevId]||null})
   }
-  if(a==='next'&&answered())return position(active.index+1===active.ids.length?null:{...active,index:active.index+1,answerId:null})
+  if(a==='reopen'&&active&&active.ids.length){
+    const lastIdx=active.ids.length-1,lastId=active.ids[lastIdx]
+    return position({...active,index:lastIdx,answerId:active.answers?.[lastId]||null})
+  }
+  if(a==='next'&&answered()){
+    if(active.index+1===active.ids.length)return position(null)
+    const nextIdx=active.index+1,nextId=active.ids[nextIdx]
+    return position({...active,index:nextIdx,answerId:active.answers?.[nextId]||null})
+  }
   if(a==='check'){await updateBank();await refresh(true);toast('当前题库 v'+cfg.bankVersion)}
   if(a==='test'||a==='connect'){
     const token=document.querySelector('#token').value.trim()||cfg.token,id=document.querySelector('#gist').value.trim()

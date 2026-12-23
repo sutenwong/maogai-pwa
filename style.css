@@ -6,6 +6,7 @@ button,input{font:inherit;color:inherit}
 button,summary{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0;min-height:44px;font-weight:500}
 button:active{opacity:.65}
+button:disabled{opacity:.4;cursor:default;pointer-events:none}
 @media(hover:hover){button:hover{color:var(--red)}.primary:hover{background:#962d26;color:white}.line:hover{background:#f6f3ec}}
 svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
 h1,h2,h3,p{margin:0}
@@ -26,6 +27,7 @@ header>button:last-child{min-width:44px}
 .hero p{color:#705744;margin:2px 0 19px}
 .hero h1{margin-top:5px;color:#442923}
 .primary,.chips .primary{background:var(--red);color:white;padding:0 22px;border-radius:12px;min-height:48px;border:0;font-size:16px;font-weight:600;gap:16px}
+.secondary,.chips .secondary{background:white;border:1px solid var(--line);border-radius:12px;padding:0 18px;min-height:48px;font-size:15px;flex:none}
 nav{margin:22px 0 34px}
 nav button{flex:1;gap:12px;min-height:60px;position:relative}
 nav button+button:before{content:"";position:absolute;left:0;height:30px;border-left:1px solid var(--line)}
@@ -60,6 +62,8 @@ progress::-moz-progress-bar{background:var(--red)}
 .chips .picked,.answers .picked{border-color:#cd7167;color:#a82e26;background:#fff3ef}
 .wide{width:100%}
 .bottom{position:sticky;bottom:0;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:var(--paper)}
+.bottom.actions{display:flex;gap:10px}
+.bottom.actions .primary{flex:1}
 article{max-width:720px;margin:30px auto}
 article h2{margin:16px 0 24px;line-height:1.75;white-space:pre-wrap;font-weight:600}
 .answers{display:grid;gap:12px}
@@ -104,6 +108,7 @@ nav button{font-size:13px}em{font-size:11px;margin-left:3px}
 .chips{gap:7px}.chips button{font-size:14px;padding:0 12px}
 article{margin:22px auto 4px}article h2{font-size:18px}.answers button{font-size:16px;padding:13px;gap:11px}
 article .chips button{font-size:13px;padding:0 8px}
+.bottom.actions .secondary{padding:0 14px;font-size:14px}
 .metrics{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:370px){.hero{background-size:auto 122px}.hero p{max-width:50vw}.line progress{width:34%}.summary i{display:none}article .heading{flex-wrap:wrap}}
