@@ -1,9 +1,10 @@
 const prefix='mg:'+self.registration.scope+':'
-const name=prefix+'7c0f39f0ee265ae0'
+const name=prefix+'a6a3a5ce738aad0b'
 const files=['./','./index.html','./guide.html','./app.js','./style.css','./db.js','./sync.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./landscape.svg','./data/questions.json','./data/question-bank-meta.json']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const c=await caches.open(name)
   await c.addAll(files.map(url=>new Request(url,{cache:'reload'})))
+  await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==name)await caches.delete(key)

@@ -65,6 +65,9 @@ progress::-moz-progress-bar{background:var(--red)}
 .bottom.actions{display:flex;gap:10px}
 .bottom.actions .primary{flex:1}
 article{max-width:720px;margin:30px auto}
+.meta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chip-btn,.chip-on{min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;border:1px solid var(--line);background:white;white-space:nowrap}
+.chip-on{border-color:#81b89e;background:#e6f4eb;color:#226548}
 article h2{margin:16px 0 24px;line-height:1.75;white-space:pre-wrap;font-weight:600}
 .answers{display:grid;gap:12px}
 .answers button{font-size:17px;background:white;border:1px solid #dfded9;border-radius:14px;padding:16px;text-align:left;justify-content:start;gap:14px;line-height:1.6}
@@ -84,6 +87,11 @@ details,summary{padding:9px 0}
 .metrics+p,.panel p{margin:18px 0}
 input{display:block;width:100%;border:1px solid #d4d2cd;padding:12px;border-radius:10px;margin:6px 0 18px}
 #notice:not(:empty){position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#282b30;color:white;padding:12px 18px;border-radius:12px;max-width:90%;width:max-content;z-index:5}
+.modal-mask{position:fixed;inset:0;background:rgba(39,43,49,.45);display:grid;place-items:center;padding:20px;z-index:20}
+.modal{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;width:min(460px,100%);max-height:85vh;overflow:auto;box-shadow:0 16px 40px rgba(0,0,0,.16)}
+.modal h2{font-size:20px;margin-bottom:14px}
+.modal ul{margin:0 0 20px;padding-left:1.25em;line-height:1.7;font-size:15px}
+.modal li{margin:8px 0}
 @media(max-width:800px){
 .hero{background-size:70% auto;padding:25px;min-height:210px}
 .hero small{max-width:48vw}
