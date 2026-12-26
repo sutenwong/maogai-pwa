@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+html{scroll-padding-bottom:96px}
 :root{--ink:#272b31;--red:#b3392f;--muted:#70726f;--line:#e7e5df;--paper:#faf9f6;color:var(--ink);background:var(--paper);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{width:min(900px,92%);margin:auto;padding-bottom:48px}
@@ -61,7 +62,7 @@ progress::-moz-progress-bar{background:var(--red)}
 .chips button{border-radius:11px;border:1px solid var(--line);font-size:15px;padding:0 16px}
 .chips .picked,.answers .picked{border-color:#cd7167;color:#a82e26;background:#fff3ef}
 .wide{width:100%}
-.bottom{position:sticky;bottom:0;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:var(--paper)}
+.bottom{position:sticky;bottom:0;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);z-index:2}
 .bottom.actions{display:flex;gap:10px}
 .bottom.actions .primary{flex:1}
 article{max-width:720px;margin:30px auto}
@@ -77,6 +78,9 @@ article h2{margin:16px 0 24px;line-height:1.75;white-space:pre-wrap;font-weight:
 .answers .incorrect,.bad{background:#fce9e5;color:#a72923;border-color:#d68778}
 .feedback{padding:18px;border-radius:14px;margin:18px 0;scroll-margin-bottom:105px;line-height:1.8}
 .feedback p{margin-top:8px;color:inherit}
+.exp-toggle{margin-top:8px;padding:0;color:inherit}
+.exp-toggle summary{padding:4px 0;font-weight:500;color:inherit}
+.exp{line-height:1.75}
 .saved{color:#a46b16}.saved svg{fill:#f9da8a}
 article .chips{margin:0;gap:5px}
 article .chips button{font-size:14px;padding:0 12px}

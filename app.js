@@ -14,8 +14,9 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const labels={single:'单选',multiple:'多选',judge:'判断'}
 const filters={all:'全部题目',wrong:'未掌握错题',ever:'历史错题',fav:'收藏题',fresh:'未做题',learning:'未掌握题'}
 const ranks=['未掌握','已掌握']
-const APP_VERSION='2026.12.25'
+const APP_VERSION='2026.12.26'
 const CHANGELOG=[
+  '全题库 604 道题新增答案解析：答错自动展开解析，答对可点击「查看解析」，学习模式直接显示',
   '新增独立「选项乱序」开关（支持单选与多选，判断题保持原序）',
   '答题页新增「上一题」按钮、完成页新增「返回上一题」，点快也能回看',
   '答题偏好新增「单选/判断自动提交跳转」与「多选题答对自动跳转」开关',
@@ -150,6 +151,7 @@ function answered(){
 }
 function quiz(){
   const q=current(),a=answered(),study=!!active.studyMode,sel=a?a.selected:selection,ans=a?.answer||q.answer
+  const exp=q.explanation||a?.explanation||''
   const past=attempts.filter(x=>x.questionId===q.id).reverse()
   const origKeys=Object.keys(q.options),order=optionOrder(q,active)
   const fmt=keys=>q.type==='judge'?keys.map(k=>q.options[k]).join('、'):keys.slice().sort((x,y)=>order.indexOf(x)-order.indexOf(y)).map(k=>origKeys[order.indexOf(k)]||k).join('、')
@@ -160,9 +162,9 @@ function quiz(){
     const chosen=!study&&sel.includes(k),ok=study?q.answer.includes(k):(a&&ans.includes(k))
     return btn('option:'+k,'<b>'+esc(badge)+'</b><span>'+esc(v)+'</span>'+(ok?ic('yes'):chosen?ic(a?'no':'yes'):''),ok?'right':chosen?a?'incorrect':'picked':'')
   }).join('')+'</div>'+
-  (study?'<section role="status" class="feedback good"><strong>学习模式 · 正确答案 '+esc(fmt(q.answer))+'</strong>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</section>':
+  (study?'<section role="status" class="feedback good"><strong>学习模式 · 正确答案 '+esc(fmt(q.answer))+'</strong>'+(exp?'<p class="exp">'+esc(exp)+'</p>':'')+'</section>':
    a?'<section role="status" class="feedback '+(a.correct?'good':'bad')+'"><strong>'+(a.correct?'回答正确':'回答错误')+'</strong>　正确答案 '+esc(fmt(ans))+
-   (!a.correct?'　你的答案 '+esc(fmt(sel)):'')+(a.explanation?'<p>'+esc(a.explanation)+'</p>':'')+
+   (!a.correct?'　你的答案 '+esc(fmt(sel)):'')+(exp?(a.correct?'<details class="exp-toggle"><summary>查看解析</summary><p class="exp">'+esc(exp)+'</p></details>':'<p class="exp">'+esc(exp)+'</p>'):'')+
    (JSON.stringify(ans)!==JSON.stringify(q.answer)?'<p>以上为提交时的答案。当前题库答案 '+esc(fmt(q.answer))+'</p>':'')+'</section>':'')+
    '<div class="heading"><h3>掌握度</h3><div class="chips">'+btn('rank:0','未掌握',master[q.id]!==2?'picked':'')+btn('rank:2','已掌握',master[q.id]===2?'picked':'')+'</div></div>'+
    (past.length?'<details '+(showHistory?'open':'')+'><summary>答题历史 · '+past.length+' 次</summary>'+past.map(x=>'<p>'+new Date(x.createdAt).toLocaleString()+'　'+esc(fmt(x.selected))+'　'+(x.correct?'正确':'错误')+'</p>').join('')+'</details>':'')+'</article>'+
@@ -207,7 +209,7 @@ async function start(rs,random,title,shuffleOptions=getOptShuffle(),studyMode=fa
 async function submitAnswer(q,fromOption=false){
   if(!selection.length)return toast('请先选择答案')
   const selected=selection.slice().sort()
-  const record={id:uuid(),questionId:q.id,selected,correct:JSON.stringify(selected)===JSON.stringify([...q.answer].sort()),createdAt:new Date().toISOString(),answer:q.answer,explanation:q.explanation}
+  const record={id:uuid(),questionId:q.id,selected,correct:JSON.stringify(selected)===JSON.stringify([...q.answer].sort()),createdAt:new Date().toISOString(),answer:q.answer,explanation:''}
   const next={...active,answerId:record.id,answers:{...(active.answers||{}),[q.id]:record.id}}
   const changes={attempts:record,settings:{id:'session',value:next}}
   const target=getMasteryTarget()
